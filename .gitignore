@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+target/
+**/target/
+*.tsbuildinfo
+
+# Environment, Runtime State & Keys (NEVER commit private keys!)
+.env
+**/.env
+.keys/
+**/.keys/
+.runtime/
+*-keypair.json
+
+# Generated deployment artifacts
+deployment.json
+devnet-proof.json
+
+# Local article & visuals
+article/
+
+# OS / Editor
+.DS_Store
+*.log

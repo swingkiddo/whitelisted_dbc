@@ -1,0 +1,78 @@
+# Settings come from .env (copy .env.example). A variable listed without a value is passed on only if
+# .env or your shell sets it.
+services:
+  # Launches your token on devnet on the first `docker compose up`, with the hook already deployed there.
+  # Needs no Rust and no Solana CLI. If .runtime already holds a launch, it only prints the pool.
+  # Usage:
+  #   docker compose up                       # Launch, then start the server and the page
+  #   docker compose run --rm launch --new    # Launch another token with the current .env
+  launch:
+    build:
+      context: .
+      dockerfile: docker/launch.Dockerfile
+    # Passes Ctrl+C on, so it stops at once while it waits for SOL
+    init: true
+    environment:
+      - TOKEN_NAME
+      - TOKEN_SYMBOL
+      - MAX_WALLET_CAP_PCT
+      - WHITELIST_WALLETS
+      - RPC_URL
+      - WEB_PORT
+    volumes:
+      - ./.runtime:/workspace/.runtime
+
+  # Optional, for your own hook: one-shot Rust + Agave/Solana CLI + Node toolchain container.
+  # Compiles YOUR Pinocchio Transfer Hook, deploys it to Devnet, and launches YOUR Meteora DBC pool.
+  # Usage:
+  #   docker compose run --rm deployer             # Build + Deploy Hook + Launch DBC Pool
+  #   docker compose run --rm deployer graduate    # Graduate pool to DAMM v2 (auto-revokes hook)
+  #   docker compose run --rm deployer demo-e2e    # Run full automated Devnet E2E proof
+  deployer:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: docker/deployer.Dockerfile
+    init: true
+    environment:
+      - TOKEN_NAME
+      - TOKEN_SYMBOL
+      - WHITELIST_WALLETS
+      - WEB_PORT
+      - RPC_URL=${RPC_URL:-https://api.devnet.solana.com}
+      - MAX_WALLET_CAP_PCT=${MAX_WALLET_CAP_PCT:-5}
+      - SKIP_PROGRAM_DEPLOY=${SKIP_PROGRAM_DEPLOY:-false}
+      - HOOK_PROGRAM_ID=${HOOK_PROGRAM_ID:-}
+    volumes:
+      - ./program:/workspace/program
+      - ./.runtime:/workspace/.runtime
+
+  # 0-SOL Backend Co-Signer (Hono) — reads /runtime/server.env written by `launch` or `deployer`.
+  # After you change WHITELIST_WALLETS or DEMO_MODE in .env, run `docker compose up -d`.
+  server:
+    build:
+      context: .
+      dockerfile: docker/server.Dockerfile
+    environment:
+      - WHITELIST_WALLETS
+      - DEMO_MODE
+    ports:
+      - "${SERVER_PORT:-4381}:4381"
+    volumes:
+      - ./.runtime:/runtime:ro
+    depends_on:
+      launch:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Interactive Devnet Playground UI (Nginx + static React bundle; loads pool config live via /api/config)
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - "${WEB_PORT:-4380}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped

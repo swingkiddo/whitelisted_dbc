@@ -1,0 +1,16 @@
+{
+  "name": "whitelisted-dbc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "How to build a Whitelisted Bonding Curve on Meteora DBC using Token-2022 Transfer Hooks + Off-Chain Co-Signed Buy Pass",
+  "scripts": {
+    "install:all": "npm --prefix scripts install && npm --prefix server install && npm --prefix web install",
+    "launch:devnet": "npm --prefix scripts run launch:devnet",
+    "demo:e2e": "npm --prefix scripts run demo:e2e",
+    "graduate:devnet": "npm --prefix scripts run graduate:devnet",
+    "dev:server": "npm --prefix server run dev",
+    "dev:web": "npm --prefix web run dev",
+    "test:server": "npm --prefix server run test",
+    "check:all": "npm --prefix server run test && npm --prefix server run build && npm --prefix scripts run typecheck && npm --prefix web run build"
+  }
+}

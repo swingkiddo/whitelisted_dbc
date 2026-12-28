@@ -1,0 +1,29 @@
+[package]
+name = "whitelisted-dbc-hook"
+version = "0.1.0"
+edition = "2021"
+description = "Minimal Pinocchio Token-2022 Transfer Hook for Whitelisted Meteora DBC Bonding Curves"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["bpf-entrypoint"]
+bpf-entrypoint = []
+
+[dependencies]
+pinocchio = { version = "0.11", default-features = false, features = ["cpi", "copy"] }
+pinocchio-system = "0.6"
+
+[target.'cfg(not(any(target_os = "solana", target_arch = "bpf")))'.dependencies]
+solana-address = { version = "2.2", features = ["curve25519"] }
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+opt-level = "z"
+strip = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
