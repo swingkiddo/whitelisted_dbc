@@ -10,7 +10,7 @@ applyEnvFiles({
 })
 
 const config = loadServerConfig()
-const whitelist = new InMemoryWhitelistStore(config.initialWhitelist)
+const whitelist = new InMemoryWhitelistStore()
 const app = createApp({ config, whitelist })
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {

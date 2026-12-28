@@ -60,12 +60,12 @@ async function expectCustomError(
  *   5. Oversized Buy > 35% cap -> Custom(7009) MaxBalanceExceeded
  *   6. P2P transfer while curve live -> Custom(7010) P2PDisabledOnCurve
  *   7. Permissionless Sell (zero backend) -> Confirmed (0% honeypot)
- *   8. Graduate to DAMM v2 -> Hook auto-revoked (`11111...1111`) -> Free P2P transfer succeeds!
+ *   8. Last buy fills the curve and clears the hook (`11111...1111`) -> Migrate to DAMM v2 -> Free P2P transfer succeeds!
  */
 async function main() {
   const connection = new Connection(DEVNET_RPC, 'confirmed')
   const client = new DynamicBondingCurveClient(connection, 'confirmed')
-  const payer = await loadPayerKeypair(connection, 0.35)
+  const payer = await loadPayerKeypair(connection, 0.35, 0.33)
   const verifier = Keypair.generate()
   const attacker = Keypair.generate()
   const maxWalletBalanceRaw = (TOTAL_SUPPLY_RAW * 35n) / 100n
@@ -201,7 +201,7 @@ async function main() {
   const permissionlessSell = await sendTx(connection, sellTx, [payer])
   console.log(`  ✓ Permissionless Sell confirmed (${solscanTxUrl(permissionlessSell)})`)
 
-  // 5. Fill curve & graduate -> Verify Meteora DBC auto-revoked the Transfer Hook
+  // 5. Fill curve (Meteora DBC clears the Transfer Hook in the last buy) -> migrate -> verify
   console.log('\n[5/6] Filling curve & graduating to Meteora DAMM v2...')
   await fillCurveWithVerifiedBuyers({
     connection,

@@ -29,7 +29,7 @@ It shows a wallet address. Send the SOL there and the launch continues by itself
 
 This uses a hook that is already deployed on devnet, so nothing has to be compiled.
 
-**Changing settings later.** After you edit `WHITELIST_WALLETS` or `DEMO_MODE` in `.env`, run `docker compose up -d`. The name, symbol and cap are fixed at launch. To launch another token:
+**Changing settings later.** After you edit `DEMO_MODE` in `.env`, run `docker compose up -d`. The name, symbol and cap are fixed at launch. To launch another token:
 
 ```bash
 docker compose run --rm launch --new
@@ -108,7 +108,7 @@ sha256sum hook.so program/target/deploy/whitelisted_dbc_hook.so
 ## Before you use it for real
 
 - **You control the list,** so buyers have to trust you to run it fairly.
-- **In the demo, anyone can edit the list.** Set `DEMO_MODE=false` in `.env` to turn that off.
+- **In the demo, anyone can edit the list.** Set `DEMO_MODE=false` in `.env` to turn that off. Then nobody can be added from the page, so put your own check in `server/src/whitelist.ts`.
 - **The list is kept in memory** and resets when the server restarts. To use a database, replace the store in `server/src/whitelist.ts`.
 - **If your server goes down, buying stops.** Selling still works.
 - **The cap is per wallet.** One person with three listed wallets gets three caps.

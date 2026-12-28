@@ -26,7 +26,8 @@ async function main() {
 
   const connection = new Connection(DEVNET_RPC, 'confirmed')
   const client = new DynamicBondingCurveClient(connection, 'confirmed')
-  const payer = await loadPayerKeypair(connection, 0.5)
+  // A fresh curve takes 27 buyers at 0.02305 SOL each, plus about 0.012 for the migration: 0.635 SOL
+  const payer = await loadPayerKeypair(connection, 0.7, 0.66)
   const { keypair: verifier } = loadOrCreateKeypair(path.join(KEYS_DIR, 'verifier-keypair.json'))
 
   const pool = new PublicKey(deployment.poolAddress)
@@ -45,15 +46,15 @@ async function main() {
     funder: payer,
     verifier,
     pool,
-    swapLamportsPerBuyer: 22_000_000, // stays safely under 5% cap
-    fundLamportsPerBuyer: 35_000_000,
+    swapLamportsPerBuyer: 15_000_000, // at most 47.7M tokens, under the default 5% cap (50M)
+    fundLamportsPerBuyer: 23_000_000, // the swap plus rent and fees; what is left over is lost
     hookProgramId,
   })
 
   const graduated = await graduatePoolToDammV2({ connection, client, payer, pool, baseMint })
   console.log('\n✓ Graduated to Meteora DAMM v2!')
   console.log(`  DAMM v2 Pool : ${graduated.dammPool.toBase58()}`)
-  console.log(`  Hook AFTER   : ${graduated.hookProgramAfter} (AUTO-REVOKED!)`)
+  console.log(`  Hook AFTER   : ${graduated.hookProgramAfter} (cleared by the buy that filled the curve)`)
   console.log(`  Solscan Tx   : ${solscanTxUrl(graduated.signature)}\n`)
 }
 

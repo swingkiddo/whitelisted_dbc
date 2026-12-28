@@ -74,10 +74,15 @@ const REMIND_EVERY_MS = 5 * 60_000
 const GIVE_UP_MINUTES = 30
 
 /**
- * Returns the first wallet that can pay: PAYER_KEYPAIR_PATH, the keys folder, then the Solana CLI
- * wallet. If none can, asks for `askSol` to be sent to the wallet in the keys folder and waits for it.
+ * Returns the first wallet that holds `minSol`: PAYER_KEYPAIR_PATH, the keys folder, then the Solana
+ * CLI wallet. If none does, asks for `askSol` to be sent to the wallet in the keys folder and waits
+ * until it holds `minSol`.
  */
-export async function loadPayerKeypair(connection: Connection, askSol = 0.1): Promise<Keypair> {
+export async function loadPayerKeypair(
+  connection: Connection,
+  askSol = 0.1,
+  minSol = MIN_LAUNCH_SOL,
+): Promise<Keypair> {
   const payerFile = path.join(KEYS_DIR, 'payer-keypair.json')
   const wallets = [
     process.env.PAYER_KEYPAIR_PATH,
@@ -90,12 +95,12 @@ export async function loadPayerKeypair(connection: Connection, askSol = 0.1): Pr
 
   if (wallets.length > 0) {
     const balances = await readBalances(connection, wallets.map((wallet) => wallet.publicKey))
-    const funded = wallets.find((_, i) => balances[i] >= MIN_LAUNCH_SOL)
+    const funded = wallets.find((_, i) => balances[i] >= minSol)
     if (funded) return funded
   }
 
   const { keypair } = loadOrCreateKeypair(payerFile)
-  await waitForSol(connection, keypair.publicKey, askSol, MIN_LAUNCH_SOL)
+  await waitForSol(connection, keypair.publicKey, askSol, minSol)
   return keypair
 }
 

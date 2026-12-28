@@ -90,8 +90,7 @@ export async function launch(): Promise<void> {
       `BASE_MINT=${launched.baseMint.toBase58()}`,
       `TOKEN_SYMBOL='${symbol}'`,
       `VERIFIER_SECRET_KEY=${bs58.encode(verifier.secretKey)}`,
-      // Used only while the root .env doesn't set these two.
-      `WHITELIST_WALLETS=${payer.publicKey.toBase58()}`,
+      // Used only while the root .env doesn't set it.
       'DEMO_MODE=true',
       '',
     ].join('\n'),

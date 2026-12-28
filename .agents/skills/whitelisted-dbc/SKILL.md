@@ -20,7 +20,7 @@ Read [`AGENTS.md`](../../../AGENTS.md) at the repository root for the full wire 
    SKIP_PROGRAM_DEPLOY=true docker compose run --rm deployer
    docker compose up -d
    ```
-3. **User wants to graduate their curve to DAMM v2 and prove Transfer Hook auto-revocation:**
+3. **User wants to fill their curve, prove that the last buy clears the Transfer Hook, and migrate to DAMM v2:**
    ```bash
    docker compose run --rm deployer graduate
    ```

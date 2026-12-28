@@ -16,7 +16,8 @@ This guide gives coding agents everything needed to **launch, customize, integra
   - **BUY (`base_vault -> buyer`):** Requires canonical Token-2022 ATA + immediately preceding `StampBuyPass(buyer)` at `Sysvar1nstructions[curr_idx - 1]` signed by `guard.verifier` + optional `max_wallet_balance` (`0` = disabled).
   - **SELL (`buyer -> base_vault`):** Always returns `Ok(())` with **zero backend dependency** (0% honeypot).
   - **P2P (`walletA -> walletB`):** Rejected (`Custom(7010)`) while the curve is live.
-  - **Graduation (`migrateToDammV2`):** Meteora DBC automatically clears `TransferHook.programId` to `11111111111111111111111111111111` (`None`) with zero admin keys, immediately unlocking DAMM v2, Jupiter, and P2P.
+  - **Curve filled:** The `Swap2WithTransferHook` buy that fills the curve also clears `TransferHook.programId` to `11111111111111111111111111111111` (`None`) and sets the hook authority to `None`, so nobody can put the hook back. P2P transfers work from then on.
+  - **Migration (`migrateToDammV2`):** A later, separate transaction that moves the liquidity to DAMM v2. It does not touch the hook.
 
 ---
 
@@ -31,7 +32,7 @@ docker compose run --rm deployer
 # 2. Start 0-SOL backend co-signer (:4381) + Playground UI (:4380)
 docker compose up -d
 
-# 3. Graduate active curve to Meteora DAMM v2 and verify Transfer Hook auto-revocation
+# 3. Fill the active curve (the last buy clears the Transfer Hook), then migrate it to Meteora DAMM v2
 docker compose run --rm deployer graduate
 
 # 4. Run full automated Devnet E2E assertions (7007, 7008, 7009, 7010, buy, sell, migrate, P2P)
@@ -46,7 +47,7 @@ docker compose run --rm deployer demo-e2e
 
 **Verification after any code edit:**
 ```bash
-npm run check:all   # Runs server Vitest (7 tests) + server tsc + scripts typecheck + web build
+npm run check:all   # Runs server Vitest + server tsc + scripts typecheck + web build
 ```
 
 ---
@@ -123,10 +124,10 @@ poolTx.add(
 
 ### Step 6 — Execute Permissionless Sells & Graduation
 - **Sell:** Call `client.pool.swap2WithTransferHook({ swapBaseForQuote: true, ... })` directly from the client. Do **not** attach `StampBuyPass` and do **not** call `/api/buy-pass`.
-- **Graduation:** Use `SwapMode.PartialFill` if buying up to 100% curve progress so the final swap doesn't revert with `InsufficientLiquidity` (6033). Then call `client.migration.migrateToDammV2({ pool, dammConfig, payer })`.
+- **Graduation:** Use `SwapMode.PartialFill` if buying up to 100% curve progress so the final swap doesn't revert with `InsufficientLiquidity` (6033). The buy that fills the curve clears the Transfer Hook. Then call `client.migration.migrateToDammV2({ pool, dammConfig, payer })`.
   - **Gotcha:** `migrateToDammV2` already includes `ComputeBudgetProgram` instructions — check before unshifting extra ComputeBudget instructions or Solana will reject with `duplicate instruction`.
   - **Signers:** `[payer, firstPositionNftKeypair]` plus `secondPositionNftKeypair` if present as a signer in the returned tx.
-  - **Verify auto-revocation:** `getTransferHook(await getMint(connection, baseMint, 'confirmed', TOKEN_2022_PROGRAM_ID))?.programId` must equal `PublicKey.default` (`11111111111111111111111111111111`).
+  - **Verify the hook is gone** (true as soon as the curve is full, before migration): `getTransferHook(await getMint(connection, baseMint, 'confirmed', TOKEN_2022_PROGRAM_ID))?.programId` must equal `PublicKey.default` (`11111111111111111111111111111111`).
 
 ---
 
@@ -154,7 +155,7 @@ poolTx.add(
 | `7007` | `0x1b5f` | `MissingBuyPass` | No `StampBuyPass` immediately preceded the DBC swap (`ix[curr - 1]`). Splice `StampBuyPass` directly before the DBC instruction. |
 | `7008` | `0x1b60` | `InvalidBuyPass` | `StampBuyPass` was signed by the wrong `verifier` key (mismatch with `GuardState.verifier`) or encoded a different buyer pubkey than `dest_owner`. |
 | `7009` | `0x1b61` | `MaxBalanceExceeded` | Post-buy balance exceeds `GuardState.max_wallet_balance`. Lower buy amount or re-launch with `MAX_WALLET_CAP_PCT=0` (or higher cap). |
-| `7010` | `0x1b62` | `P2PDisabledOnCurve` | Wallet-to-wallet transfer attempted while bonding curve is live. Wait until graduation to DAMM v2 (auto-unlocks). |
+| `7010` | `0x1b62` | `P2PDisabledOnCurve` | Wallet-to-wallet transfer attempted while bonding curve is live. Wait until the curve fills: the buy that fills it clears the hook. |
 | `7011` | `0x1b63` | `UnauthorizedPoolCreator` | `Initialize` payer does not match `dbc_pool.creator` (offset `104..136`). Sign `Initialize` with the pool creator keypair. |
 | `7012` | `0x1b64` | `InvalidDbcPool` | `dbc_pool` is not owned by Meteora DBC or does not match `(mint, base_vault)`. |
 

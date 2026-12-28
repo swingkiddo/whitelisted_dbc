@@ -16,7 +16,6 @@ services:
       - TOKEN_NAME
       - TOKEN_SYMBOL
       - MAX_WALLET_CAP_PCT
-      - WHITELIST_WALLETS
       - RPC_URL
       - WEB_PORT
     volumes:
@@ -37,7 +36,6 @@ services:
     environment:
       - TOKEN_NAME
       - TOKEN_SYMBOL
-      - WHITELIST_WALLETS
       - WEB_PORT
       - RPC_URL=${RPC_URL:-https://api.devnet.solana.com}
       - MAX_WALLET_CAP_PCT=${MAX_WALLET_CAP_PCT:-5}
@@ -48,13 +46,12 @@ services:
       - ./.runtime:/workspace/.runtime
 
   # 0-SOL Backend Co-Signer (Hono) — reads /runtime/server.env written by `launch` or `deployer`.
-  # After you change WHITELIST_WALLETS or DEMO_MODE in .env, run `docker compose up -d`.
+  # After you change DEMO_MODE in .env, run `docker compose up -d`.
   server:
     build:
       context: .
       dockerfile: docker/server.Dockerfile
     environment:
-      - WHITELIST_WALLETS
       - DEMO_MODE
     ports:
       - "${SERVER_PORT:-4381}:4381"

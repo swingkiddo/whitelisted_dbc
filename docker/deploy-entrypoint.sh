@@ -57,7 +57,7 @@ case "${CMD}" in
     ;;
 
   graduate)
-    ensure_funded_payer 0.5
+    ensure_funded_payer 0.7
     cd /workspace/scripts && npm run graduate:devnet
     ;;
 

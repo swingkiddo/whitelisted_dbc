@@ -24,7 +24,6 @@ describe('HTTP API routes', () => {
     baseMint,
     tokenSymbol,
     verifier,
-    initialWhitelist: [],
     demoMode,
   })
 

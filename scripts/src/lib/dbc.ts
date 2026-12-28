@@ -240,7 +240,7 @@ export async function fillCurveWithVerifiedBuyers(params: {
   }
 }
 
-/** Graduates a completed DBC curve to Meteora DAMM v2 and verifies Transfer Hook auto-revocation. */
+/** Migrates a full DBC curve to Meteora DAMM v2 and checks that the last buy cleared the Transfer Hook. */
 export async function graduatePoolToDammV2(params: {
   connection: Connection
   client: DynamicBondingCurveClient
@@ -277,7 +277,7 @@ export async function graduatePoolToDammV2(params: {
   const hookAfter = getTransferHook(mintAfter)
   const hookProgramAfter = hookAfter?.programId.toBase58() ?? 'null'
   if (hookAfter && !hookAfter.programId.equals(PublicKey.default)) {
-    throw new Error(`Expected Transfer Hook auto-revoked after migration, got ${hookProgramAfter}`)
+    throw new Error(`Expected the Transfer Hook to be cleared by now, got ${hookProgramAfter}`)
   }
 
   return {

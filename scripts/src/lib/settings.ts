@@ -1,5 +1,3 @@
-import { PublicKey } from '@solana/web3.js'
-
 /** A problem the user can fix. `exitWithError` prints it without a stack trace. */
 export class UserError extends Error {}
 
@@ -48,13 +46,6 @@ export function loadLaunchSettings(): LaunchSettings {
   // launch-devnet.ts reads the cap from here, and there an empty value would mean "no cap".
   process.env.MAX_WALLET_CAP_PCT = cap
 
-  for (const entry of (process.env.WHITELIST_WALLETS ?? '').split(',')) {
-    const wallet = entry.trim()
-    if (wallet && !isWalletAddress(wallet)) {
-      problems.push(`WHITELIST_WALLETS has "${wallet}", which isn't a Solana wallet address.`)
-    }
-  }
-
   const rpcUrl = process.env.RPC_URL?.trim()
   if (rpcUrl && !/^https?:\/\//.test(rpcUrl)) {
     problems.push('RPC_URL must start with https:// or http://.')
@@ -66,12 +57,4 @@ export function loadLaunchSettings(): LaunchSettings {
     )
   }
   return { name, symbol }
-}
-
-function isWalletAddress(value: string): boolean {
-  try {
-    return Boolean(new PublicKey(value))
-  } catch {
-    return false
-  }
 }
